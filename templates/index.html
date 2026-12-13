@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioFlow — Library Inventory & Lending Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <div class="brand-mark">BF</div>
+                <div>
+                    <h1>BiblioFlow</h1>
+                    <p>Library Inventory &amp; Lending Management</p>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="openCustomerModal()">+ Add Member</button>
+                <button class="btn btn-secondary" onclick="openBookModal()">+ Add Book</button>
+                <button class="btn btn-primary" onclick="openLoanModal()">+ Issue Loan</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="kpi-grid" aria-label="Library overview metrics">
+            <div class="kpi-card">
+                <span class="kpi-label">Catalog Size</span>
+                <strong class="kpi-value" id="stat-total-books">0</strong>
+                <span class="kpi-sub" id="stat-available-books">0 available</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Active Loans</span>
+                <strong class="kpi-value" id="stat-active-loans">0</strong>
+                <span class="kpi-sub">Currently checked out</span>
+            </div>
+            <div class="kpi-card kpi-alert">
+                <span class="kpi-label">Overdue Loans</span>
+                <strong class="kpi-value" id="stat-overdue-loans">0</strong>
+                <span class="kpi-sub">Past due date</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Registered Members</span>
+                <strong class="kpi-value" id="stat-total-customers">0</strong>
+                <span class="kpi-sub" id="stat-returned-loans">0 completed loans</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div class="tabs" role="tablist">
+                    <button class="tab active" data-tab="books" onclick="switchTab('books')">Books</button>
+                    <button class="tab" data-tab="loans" onclick="switchTab('loans')">Loans</button>
+                    <button class="tab" data-tab="customers" onclick="switchTab('customers')">Members</button>
+                </div>
+                <div class="toolbar">
+                    <div id="loan-filters" class="filter-pills hidden">
+                        <button class="pill active" data-status="all" onclick="setLoanFilter('all')">All</button>
+                        <button class="pill" data-status="active" onclick="setLoanFilter('active')">Active</button>
+                        <button class="pill" data-status="overdue" onclick="setLoanFilter('overdue')">Overdue</button>
+                        <button class="pill" data-status="returned" onclick="setLoanFilter('returned')">Returned</button>
+                    </div>
+                    <input type="search" id="search-input" class="search-input" placeholder="Search catalog..." oninput="handleSearch()">
+                </div>
+            </div>
+
+            <div id="tab-books" class="tab-content">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Category</th>
+                                <th>Year</th>
+                                <th>Loan Tier</th>
+                                <th>Status</th>
+                                <th class="align-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-loans" class="tab-content hidden">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Member</th>
+                                <th>Loan Date</th>
+                                <th>Due Date</th>
+                                <th>Returned</th>
+                                <th>Status</th>
+                                <th class="align-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loans-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-customers" class="tab-content hidden">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>City</th>
+                                <th>Age</th>
+                                <th>Email</th>
+                                <th>Active Loans</th>
+                                <th class="align-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Book Modal -->
+    <div id="book-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="book-modal-title">Add Book</h2>
+                <button class="icon-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <form id="book-form" onsubmit="submitBook(event)">
+                <input type="hidden" id="book-id">
+                <label>Title <input type="text" id="book-title" required placeholder="e.g., Clean Code"></label>
+                <label>Author <input type="text" id="book-author" required placeholder="e.g., Robert C. Martin"></label>
+                <div class="form-row">
+                    <label>Category <input type="text" id="book-category" placeholder="e.g., Programming" value="General"></label>
+                    <label>Year Published <input type="number" id="book-year" required min="1000" max="2100" placeholder="2022"></label>
+                </div>
+                <label>Loan Tier
+                    <select id="book-loan-type">
+                        <option value="1">Type 1 — Standard (up to 10 days)</option>
+                        <option value="2">Type 2 — Short (up to 5 days)</option>
+                        <option value="3">Type 3 — Express (up to 2 days)</option>
+                    </select>
+                </label>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div id="customer-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="customer-modal-title">Add Member</h2>
+                <button class="icon-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <form id="customer-form" onsubmit="submitCustomer(event)">
+                <input type="hidden" id="customer-id">
+                <label>Full Name <input type="text" id="customer-name" required placeholder="e.g., Maya Cohen"></label>
+                <div class="form-row">
+                    <label>City <input type="text" id="customer-city" required placeholder="e.g., Tel Aviv"></label>
+                    <label>Age <input type="number" id="customer-age" required min="1" max="120" placeholder="27"></label>
+                </div>
+                <label>Email (optional) <input type="email" id="customer-email" placeholder="maya@example.com"></label>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loan Modal -->
+    <div id="loan-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Issue New Loan</h2>
+                <button class="icon-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <form id="loan-form" onsubmit="submitLoan(event)">
+                <label>Select Member
+                    <select id="loan-customer" required></select>
+                </label>
+                <label>Select Available Book
+                    <select id="loan-book" required></select>
+                </label>
+                <p class="helper-text">Due date is automatically calculated from the book's loan tier (2, 5, or 10 days).</p>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Loan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
